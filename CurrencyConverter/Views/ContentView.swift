@@ -9,15 +9,30 @@ import SwiftUI
 
 struct ContentView: View {
     @StateObject private var contentViewModel = ContentViewModel()
+    @FocusState private var baseAmountIsFocused: Bool
+    @FocusState private var convertedAmountIsFocused: Bool
+    
     @State private var amount = ""
-    @State private var conversion = ""
     
     var body: some View {
         ZStack {
             VStack(alignment: .leading)  {
+                HStack {
+                    Spacer()
+                    Text(contentViewModel.errorMessage)
+                        .foregroundStyle(.red)
+                        .font(.system(size: 18, weight: .semibold))
+                    Spacer()
+                }
                 Text("Amount")
                     .font(.system(size: 15))
                 TextField("", value: $contentViewModel.baseAmount, formatter: contentViewModel.numberFormatter)
+                    .focused($baseAmountIsFocused)
+                    .onSubmit {
+                        contentViewModel.convert()
+                        baseAmountIsFocused = false
+                        convertedAmountIsFocused = false
+                    }
                     .font(.system(size: 18, weight: .semibold))
                     .padding()
                     .overlay {
@@ -38,6 +53,7 @@ struct ContentView: View {
                                 ForEach(CurrencyChoice.allCases, id: \.self) { currencyChoice in
                                     Button {
                                         contentViewModel.baseCurrency = currencyChoice
+                                        contentViewModel.convert()
                                     } label: {
                                         Text(currencyChoice.fetchMenuName())
                                         
@@ -68,6 +84,7 @@ struct ContentView: View {
                     .font(.system(size: 15))
                 
                 TextField("", value: $contentViewModel.convertedAmount, formatter: contentViewModel.numberFormatter)
+                    .focused($convertedAmountIsFocused)
                     .font(.system(size: 18, weight: .semibold))
                     .padding()
                     .overlay {
@@ -86,6 +103,7 @@ struct ContentView: View {
                                 ForEach(CurrencyChoice.allCases) { currencyChoice in
                                     Button {
                                         contentViewModel.convertedCurrency = currencyChoice
+                                        contentViewModel.convert()
                                     } label: {
                                         Text(currencyChoice.fetchMenuName())
                                     }
@@ -102,7 +120,7 @@ struct ContentView: View {
                 
                 HStack {
                     Spacer()
-                    Text("1.0000 USD = 142.85 CAD")
+                    Text("1.0000 \(contentViewModel.baseCurrency.rawValue) = \(contentViewModel.conversionRate) \(contentViewModel.convertedCurrency.rawValue)")
                         .font(.system(size: 18, weight: .semibold))
                         .padding(.top, 25)
                     Spacer()
@@ -122,6 +140,9 @@ struct ContentView: View {
                         .tint(.white)
                 }
             }
+        }
+        .onTapGesture {
+            contentViewModel.convert()
         }
     }
 }
